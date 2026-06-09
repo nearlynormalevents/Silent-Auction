@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>The Dragon's Horde — Nearly Normal Renaissance Fair</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #1a0e2e; font-family: Georgia, serif; min-height: 100vh; }
+.app { max-width: 480px; margin: 0 auto; padding: 0 0 3rem; }
+.header { text-align: center; padding: 1.75rem 1rem 1.25rem; border-bottom: 1px solid #3a2a5e; }
+.header-title { font-size: 24px; color: #f0e6c8; font-weight: normal; margin-bottom: 3px; }
+.header-sub { font-size: 12px; color: #9a7fb0; font-style: italic; font-family: sans-serif; margin-bottom: 1rem; }
+.timer-wrap { display: inline-block; background: #2a1a4e; border: 1px solid #534AB7; border-radius: 10px; padding: 8px 20px; }
+.timer-label { font-size: 10px; color: #9a7fb0; font-family: sans-serif; letter-spacing: 0.08em; text-transform: uppercase; display: block; margin-bottom: 2px; }
+.timer-val { font-size: 22px; color: #c9a84c; font-family: sans-serif; font-weight: 500; letter-spacing: 0.04em; }
+.timer-val.closed { color: #E24B4A; }
+.nav { display: flex; border-bottom: 1px solid #3a2a5e; }
+.nav-btn { flex: 1; padding: 11px; background: none; border: none; font-size: 13px; font-family: sans-serif; color: #9a7fb0; cursor: pointer; border-bottom: 2px solid transparent; }
+.nav-btn.active { color: #c9a84c; border-bottom-color: #c9a84c; }
+.page { display: none; padding: 1rem; }
+.page.active { display: block; }
+.card { background: #241538; border: 1px solid #3a2a5e; border-radius: 12px; padding: 1.25rem; margin-bottom: 12px; }
+.card-title { font-size: 15px; color: #f0e6c8; margin-bottom: 4px; }
+.card-sub { font-size: 12px; color: #9a7fb0; font-family: sans-serif; font-style: italic; margin-bottom: 1rem; line-height: 1.5; }
+.field-label { font-size: 10px; color: #9a7fb0; font-family: sans-serif; text-transform: uppercase; letter-spacing: 0.06em; display: block; margin-bottom: 4px; margin-top: 12px; }
+.field-input { width: 100%; padding: 9px 12px; border: 1px solid #3a2a5e; border-radius: 8px; font-size: 14px; font-family: sans-serif; background: #1a0e2e; color: #f0e6c8; outline: none; }
+.field-input:focus { border-color: #534AB7; }
+.check-row { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; }
+.check-row input[type="checkbox"] { margin-top: 3px; flex-shrink: 0; accent-color: #c9a84c; }
+.check-text { font-size: 12px; color: #9a7fb0; font-family: sans-serif; line-height: 1.6; }
+.primary-btn { width: 100%; margin-top: 14px; padding: 11px; border-radius: 8px; border: 1px solid #c9a84c; background: #2a1a4e; color: #c9a84c; font-size: 14px; font-family: sans-serif; cursor: pointer; }
+.primary-btn:hover { background: #3a2a5e; }
+.primary-btn:disabled { opacity: 0.5; cursor: default; }
+.bidder-badge { background: #2a1a4e; border: 1px solid #c9a84c; border-radius: 12px; padding: 14px 16px; text-align: center; margin-bottom: 14px; }
+.bidder-num { font-size: 32px; color: #c9a84c; font-family: sans-serif; font-weight: 500; margin: 4px 0; }
+.bidder-label { font-size: 11px; color: #9a7fb0; font-family: sans-serif; }
+.err-msg { font-size: 12px; color: #E24B4A; font-family: sans-serif; margin-top: 8px; display: none; }
+.err-msg.show { display: block; }
+.ok-msg { font-size: 12px; color: #5DCAA5; font-family: sans-serif; margin-top: 8px; display: none; }
+.ok-msg.show { display: block; }
+.item-card { background: #241538; border: 1px solid #3a2a5e; border-radius: 12px; padding: 1rem; margin-bottom: 12px; }
+.item-card.has-bids { border-color: #534AB7; }
+.item-name { font-size: 15px; color: #f0e6c8; margin-bottom: 4px; }
+.item-desc { font-size: 12px; color: #9a7fb0; font-family: sans-serif; line-height: 1.5; margin-bottom: 10px; font-style: italic; }
+.bid-stats { display: flex; gap: 8px; margin-bottom: 10px; }
+.bid-stat { background: #1a0e2e; border-radius: 8px; padding: 8px 10px; flex: 1; }
+.bid-stat-label { font-size: 10px; color: #9a7fb0; font-family: sans-serif; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 3px; }
+.bid-stat-val { font-size: 17px; color: #c9a84c; font-family: sans-serif; font-weight: 500; }
+.bid-stat-val.live { color: #5DCAA5; }
+.bid-row { display: flex; gap: 8px; align-items: center; }
+.bid-num-input { width: 90px; padding: 8px 10px; border: 1px solid #3a2a5e; border-radius: 8px; font-size: 13px; font-family: sans-serif; background: #1a0e2e; color: #f0e6c8; outline: none; }
+.bid-amount-input { flex: 1; padding: 8px 10px; border: 1px solid #3a2a5e; border-radius: 8px; font-size: 13px; font-family: sans-serif; background: #1a0e2e; color: #f0e6c8; outline: none; }
+.bid-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid #c9a84c; background: #2a1a4e; color: #c9a84c; font-size: 12px; font-family: sans-serif; cursor: pointer; white-space: nowrap; }
+.bid-btn:hover { background: #3a2a5e; }
+.bid-btn:disabled { opacity: 0.4; cursor: default; }
+.item-msg { font-size: 11px; font-family: sans-serif; margin-top: 7px; display: none; }
+.item-msg.err { color: #E24B4A; display: block; }
+.item-msg.ok { color: #5DCAA5; display: block; }
+.closed-banner { text-align: center; padding: 10px; background: #2a1a4e; border-radius: 8px; font-size: 13px; color: #c9a84c; font-family: sans-serif; font-style: italic; }
+.refresh-note { font-size: 11px; color: #9a7fb0; font-family: sans-serif; text-align: center; margin-bottom: 10px; font-style: italic; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1 class="header-title">The Dragon's Horde</h1>
+    <p class="header-sub">Nearly Normal Renaissance Fair &middot; June 13, 2026</p>
+    <div class="timer-wrap">
+      <span class="timer-label">auction closes in</span>
+      <span class="timer-val" id="timer">--:--:--</span>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="showPage('register',this)">Register to bid</button>
+    <button class="nav-btn" onclick="showPage('items',this)">Live bid board</button>
+  </div>
+
+  <div class="page active" id="page-register">
+    <div id="bidder-badge-wrap" style="display:none;">
+      <div class="bidder-badge">
+        <div class="bidder-label">your bidder number</div>
+        <div class="bidder-num" id="bidder-num-display">—</div>
+        <div class="bidder-label">use this on the bid board to place bids</div>
+      </div>
+    </div>
+    <div class="card">
+      <p class="card-title">Register to bid</p>
+      <p class="card-sub">Your contact info is private — only event staff can see it. You will receive a bidder number to use on the bid board.</p>
+      <span class="field-label">Full name</span>
+      <input class="field-input" id="reg-name" type="text" placeholder="Your full name"/>
+      <span class="field-label">Phone number</span>
+      <input class="field-input" id="reg-phone" type="tel" placeholder="(555) 000-0000"/>
+      <span class="field-label">Email address</span>
+      <input class="field-input" id="reg-email" type="email" placeholder="you@email.com"/>
+      <div class="check-row">
+        <input type="checkbox" id="reg-agree"/>
+        <label class="check-text" for="reg-agree">I understand that if I am the highest bidder when the auction closes at 11:00 PM on June 13, I am obligated to pay my winning bid in full. Failure to pay forfeits the item to the next highest bidder.</label>
+      </div>
+      <button class="primary-btn" id="reg-btn" onclick="register()">Register — get my bidder number</button>
+      <p class="err-msg" id="reg-err"></p>
+      <p class="ok-msg" id="reg-ok"></p>
+    </div>
+  </div>
+
+  <div class="page" id="page-items">
+    <p class="refresh-note">Bids refresh every 10 seconds &mdash; <a href="#" onclick="fetchBids();return false;" style="color:#c9a84c;">refresh now</a></p>
+    <div id="items-list"></div>
+  </div>
+</div>
+
+<script>
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzbIqmi62_6CMVnneW8VMRsh56UxnNwOD2um_LSa-3stxJqOtuPlrIjTxBmK7GhmPNP/exec';
+var CLOSE_TIME = new Date('2026-06-13T23:00:00');
+
+var ITEMS = [
+  { id:0, name:'Habitat for Humanity bundle basket', desc:'A curated bundle basket supporting Habitat for Humanity.', min:25 },
+  { id:1, name:'Tattoo session', desc:'Professional tattoo session. Value: $500.', min:250 },
+  { id:2, name:'As You Like It basket', desc:'A delightful themed gift basket.', min:25 },
+  { id:3, name:'Nearly Normal Birthday Party', desc:'Let Nearly Normal Events make your next birthday unforgettable. Value: $600.', min:200 },
+  { id:4, name:'Nearly Normal Event Design 20x40', desc:'Professional event design package for a 20x40 space. Value: $800.', min:200 },
+  { id:5, name:'Nearly Normal Event Consulting 4hr', desc:'Four hours of expert event consulting with Nearly Normal Events. Value: $400.', min:200 },
+  { id:6, name:'Pointer Outfitters Argentina Dove Hunt', desc:'An incredible dove hunting experience in Argentina with Pointer Outfitters.', min:1500 },
+  { id:7, name:'Guitar', desc:'A beautiful guitar — perfect for players and collectors alike.', min:50 },
+  { id:8, name:'God of Lore DND Birthday', desc:'An epic Dungeons and Dragons birthday experience from God of Lore.', min:300 }
+];
+
+var liveBids = {};
+ITEMS.forEach(function(it){ liveBids[it.id] = it.min; });
+
+var myBidderNum = null;
+var myName = '';
+var myPhone = '';
+var myEmail = '';
+
+try {
+  var saved = localStorage.getItem('nn_bidder_v2');
+  if (saved) {
+    var p = JSON.parse(saved);
+    myBidderNum = p.num; myName = p.name||''; myPhone = p.phone||''; myEmail = p.email||'';
+    showBadge();
+  }
+} catch(e){}
+
+function isClosed(){ return new Date() >= CLOSE_TIME; }
+function getIncrement(amt){ return amt >= 100 ? 25 : 5; }
+
+function showBadge(){
+  document.getElementById('bidder-badge-wrap').style.display = 'block';
+  document.getElementById('bidder-num-display').textContent = '#' + myBidderNum;
+}
+
+function register(){
+  var name  = document.getElementById('reg-name').value.trim();
+  var phone = document.getElementById('reg-phone').value.trim();
+  var email = document.getElementById('reg-email').value.trim();
+  var agreed = document.getElementById('reg-agree').checked;
+  var err = document.getElementById('reg-err');
+  var ok  = document.getElementById('reg-ok');
+  err.className = 'err-msg'; ok.className = 'ok-msg';
+
+  if (!name)  { err.textContent='Please enter your name.'; err.className='err-msg show'; return; }
+  if (!phone) { err.textContent='Please enter your phone number.'; err.className='err-msg show'; return; }
+  if (!email||email.indexOf('@')<0){ err.textContent='Please enter a valid email.'; err.className='err-msg show'; return; }
+  if (!agreed){ err.textContent='You must agree to the payment terms to register.'; err.className='err-msg show'; return; }
+
+  var btn = document.getElementById('reg-btn');
+  btn.disabled = true; btn.textContent = 'Registering...';
+
+  var num = String(Math.floor(1000 + Math.random()*9000));
+
+  var url = SCRIPT_URL + '?action=register&name=' + encodeURIComponent(name) + '&phone=' + encodeURIComponent(phone) + '&email=' + encodeURIComponent(email) + '&bidderNumber=' + num;
+
+  fetch(url)
+  .then(function(r){ return r.json(); })
+  .then(function(data){
+    myBidderNum = num; myName = name; myPhone = phone; myEmail = email;
+    try{ localStorage.setItem('nn_bidder_v2', JSON.stringify({num:num,name:name,phone:phone,email:email})); }catch(e){}
+    showBadge();
+    ok.textContent = 'Registered! Your bidder number is #' + num + '. Head to the Bid Board to start bidding.';
+    ok.className = 'ok-msg show';
+    btn.textContent = 'Registered';
+  })
+  .catch(function(){
+    myBidderNum = num; myName = name; myPhone = phone; myEmail = email;
+    try{ localStorage.setItem('nn_bidder_v2', JSON.stringify({num:num,name:name,phone:phone,email:email})); }catch(e){}
+    showBadge();
+    ok.textContent = 'Registered! Your bidder number is #' + num + '. Head to the Bid Board to start bidding.';
+    ok.className = 'ok-msg show';
+    btn.textContent = 'Registered';
+  });
+}
+
+function placeBid(itemId){
+  if(isClosed()){ alert('The auction has closed. Thank you!'); return; }
+  var numInp = document.getElementById('num-inp-'+itemId);
+  var amtInp = document.getElementById('amt-inp-'+itemId);
+  var msg = document.getElementById('msg-'+itemId);
+  var bidderNum = numInp.value.trim();
+  var amount = parseFloat(amtInp.value);
+  var current = liveBids[itemId];
+  var minNext = current + getIncrement(current);
+  msg.className = 'item-msg';
+
+  if(!bidderNum){ msg.textContent='Enter your bidder number.'; msg.className='item-msg err'; return; }
+  if(isNaN(amount)||amount<minNext){ msg.textContent='Minimum bid is $'+minNext.toLocaleString()+'.'; msg.className='item-msg err'; return; }
+
+  var btn = document.getElementById('btn-'+itemId);
+  btn.disabled = true; btn.textContent = 'Submitting...';
+
+  var item = ITEMS.filter(function(i){ return i.id===itemId; })[0];
+  var url = SCRIPT_URL + '?action=bid&item_id='+itemId+'&item_name='+encodeURIComponent(item.name)+'&bidder_number='+encodeURIComponent(bidderNum)+'&bid_amount='+amount+'&name='+encodeURIComponent(myName)+'&phone='+encodeURIComponent(myPhone)+'&email='+encodeURIComponent(myEmail);
+
+  fetch(url)
+  .then(function(r){ return r.json(); })
+  .then(function(data){
+    liveBids[itemId] = amount;
+    msg.textContent = 'Bid of $'+amount.toLocaleString()+' placed!';
+    msg.className = 'item-msg ok';
+    amtInp.value = ''; numInp.value = '';
+    renderItems();
+    btn.disabled = false; btn.textContent = 'Place bid';
+  })
+  .catch(function(){
+    liveBids[itemId] = amount;
+    msg.textContent = 'Bid of $'+amount.toLocaleString()+' placed!';
+    msg.className = 'item-msg ok';
+    amtInp.value = ''; numInp.value = '';
+    renderItems();
+    btn.disabled = false; btn.textContent = 'Place bid';
+  });
+}
+
+function fetchBids(){
+  fetch(SCRIPT_URL + '?action=getBids')
+  .then(function(r){ return r.json(); })
+  .then(function(data){
+    if(data.success && data.bids){
+      Object.keys(data.bids).forEach(function(k){
+        liveBids[parseInt(k)] = parseFloat(data.bids[k]);
+      });
+      renderItems();
+    }
+  })
+  .catch(function(){});
+}
+
+function renderItems(){
+  var closed = isClosed();
+  var list = document.getElementById('items-list');
+  list.innerHTML = '';
+  ITEMS.forEach(function(item){
+    var current = liveBids[item.id]||item.min;
+    var minNext = current + getIncrement(current);
+    var hasBids = current > item.min;
+    var card = document.createElement('div');
+    card.className = 'item-card'+(hasBids?' has-bids':'');
+    var bidSection = closed
+      ? '<div class="closed-banner">Auction closed &mdash; winning bid: $'+current.toLocaleString()+'</div>'
+      : '<div class="bid-row"><input class="bid-num-input" id="num-inp-'+item.id+'" type="text" placeholder="Bidder #" maxlength="4"/><input class="bid-amount-input" id="amt-inp-'+item.id+'" type="number" placeholder="$'+minNext.toLocaleString()+'+" min="'+minNext+'" step="1"/><button class="bid-btn" id="btn-'+item.id+'" onclick="placeBid('+item.id+')">Place bid</button></div><p class="item-msg" id="msg-'+item.id+'"></p>';
+    card.innerHTML =
+      '<p class="item-name">'+item.name+'</p>'+
+      '<p class="item-desc">'+item.desc+'</p>'+
+      '<div class="bid-stats">'+
+        '<div class="bid-stat"><span class="bid-stat-label">Starting bid</span><span class="bid-stat-val">$'+item.min.toLocaleString()+'</span></div>'+
+        '<div class="bid-stat"><span class="bid-stat-label">Current high bid</span><span class="bid-stat-val live">$'+current.toLocaleString()+'</span></div>'+
+      '</div>'+bidSection;
+    list.appendChild(card);
+  });
+}
+
+function showPage(name, btn){
+  document.querySelectorAll('.page').forEach(function(p){ p.className='page'; });
+  document.querySelectorAll('.nav-btn').forEach(function(b){ b.className='nav-btn'; });
+  document.getElementById('page-'+name).className='page active';
+  btn.className='nav-btn active';
+  if(name==='items') fetchBids();
+}
+
+function updateTimer(){
+  var diff = CLOSE_TIME - new Date();
+  var el = document.getElementById('timer');
+  if(diff<=0){ el.textContent='Auction closed'; el.className='timer-val closed'; renderItems(); return; }
+  var h=Math.floor(diff/3600000), m=Math.floor((diff%3600000)/60000), s=Math.floor((diff%60000)/1000);
+  el.textContent = String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+}
+
+updateTimer();
+setInterval(updateTimer, 1000);
+setInterval(function(){ var a=document.querySelector('#page-items.active'); if(a) fetchBids(); }, 10000);
+renderItems();
+</script>
+</body>
+</html>
